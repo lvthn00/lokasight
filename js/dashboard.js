@@ -2,7 +2,6 @@
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { getStorage, ref as storageRef, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 // =========================
 // FIREBASE CONFIG
@@ -20,7 +19,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 // Tambahkan nama bucket GCP Anda secara eksplisit
-const storage = getStorage(app, "gs://camerahama-test");
 // =========================
 // STATIC DATA
 // =========================
@@ -28,7 +26,7 @@ const cameraShots = [
   {
     id: 1,
     title: "Camera 1",
-    time: "Mar 11, 2026 - 10:20 AM",
+    time: "Mar 11, 2026 - 10:22 AM",
     image: "https://storage.googleapis.com/camerahama-test/cctv_terbaru.jpg"
   },
   {
@@ -489,30 +487,24 @@ let camIndex = 0;
 
 async function loadCameraStatic() {
   try {
-    // Sesuaikan dengan struktur GCP Anda. Jika file langsung ada di bucket (tidak di dalam folder), gunakan 'cctv_terbaru.jpg'
-    const latestRef = storageRef(storage, 'cctv_terbaru.jpg'); 
-    
-    // Tarik URL dari Storage
-    const url = await getDownloadURL(latestRef);
-    
-    // Tambahkan timestamp anti-cache agar browser mengambil gambar terbaru
-    const urlAntiCache = url + "&t=" + new Date().getTime();
-    
-    // Timpa data pada Kamera 1
-    cameraShots[0].image = urlAntiCache;
-    
-    // Format waktu saat ini untuk ditampilkan
-    const now = new Date();
-    cameraShots[0].time = now.toLocaleDateString("id-ID", { month: "short", day: "numeric", year: "numeric" }) + 
-                          " - " + 
-                          now.toLocaleTimeString("id-ID", { hour: '2-digit', minute:'2-digit' });
+    const baseUrl = "https://storage.googleapis.com/camerahama-test/cctv_terbaru.jpg";
 
-    // Jika user sedang di slide Kamera 1, langsung refresh tampilannya
+    // Anti cache biar selalu update
+    const url = baseUrl + "?t=" + Date.now();
+
+    cameraShots[0].image = url;
+
+    const now = new Date();
+    cameraShots[0].time =
+      now.toLocaleDateString("id-ID") +
+      " - " +
+      now.toLocaleTimeString("id-ID");
+
     if (camIndex === 0) {
       renderCam();
     }
   } catch (error) {
-    console.error("Gagal menarik cctv_terbaru:", error);
+    console.error("Gagal load gambar:", error);
   }
 }
 
