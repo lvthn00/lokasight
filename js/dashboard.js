@@ -29,7 +29,7 @@ const cameraShots = [
     id: 1,
     title: "Camera 1",
     time: "Mar 11, 2026 - 10:20 AM",
-    image: "https://via.placeholder.com/1280x720.png?text=Memuat+Kamera+CCTV..."
+    image: "https://storage.googleapis.com/camerahama-test/cctv_terbaru.jpg"
   },
   {
     id: 2,
