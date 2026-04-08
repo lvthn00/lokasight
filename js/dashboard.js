@@ -19,8 +19,8 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
-const storage = getStorage(app)
-
+// Tambahkan nama bucket GCP Anda secara eksplisit
+const storage = getStorage(app, "gs://camerahama-test");
 // =========================
 // STATIC DATA
 // =========================
