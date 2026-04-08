@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Lokatani</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-[#eef6e8] font-sans">
+
+  <div class="relative min-h-screen overflow-hidden flex items-center justify-center p-6">
+    <i data-lucide="leaf" class="absolute left-8 top-10 w-32 h-32 text-[#dbead4] rotate-12" stroke-width="1.2"></i>
+    <i data-lucide="leaf" class="absolute right-16 top-52 w-24 h-24 text-[#dbead4] -rotate-12" stroke-width="1.2"></i>
+    <i data-lucide="leaf" class="absolute left-20 bottom-16 w-36 h-36 text-[#dbead4] rotate-45" stroke-width="1.2"></i>
+    <i data-lucide="leaf" class="absolute right-24 bottom-10 w-48 h-48 text-[#dbead4] -rotate-45" stroke-width="1.2"></i>
+
+    <div class="relative z-10 w-full max-w-[560px] rounded-[22px] border border-[#d9e2d4] bg-white px-12 py-12 shadow-[0_12px_28px_rgba(112,138,104,0.18)]">
+      <div class="mb-10 flex items-center justify-center gap-4">
+        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-[#4caf50]">
+          <i data-lucide="leaf" class="h-7 w-7 text-white"></i>
+        </div>
+        <div class="text-[28px] font-semibold text-[#4da84d]">Lokatani</div>
+      </div>
+
+      <div class="mb-10 text-center">
+        <h1 class="mb-3 text-[22px] font-semibold text-[#2f7a37]">Welcome to Lokatani</h1>
+        <p class="text-[18px] text-[#63b365]">Hydroponic Plant Monitoring Dashboard</p>
+      </div>
+
+      <form id="loginForm" class="space-y-8">
+        <div>
+          <label for="username" class="mb-3 block text-[18px] font-semibold text-[#2e7a37]">Username</label>
+          <input
+            id="username"
+            type="text"
+            class="h-16 w-full rounded-2xl border border-[#d8e4d1] bg-[#eef5e7] px-5 text-[16px] outline-none"
+            placeholder="Enter username"
+          >
+        </div>
+
+        <div>
+          <label for="password" class="mb-3 block text-[18px] font-semibold text-[#2e7a37]">Password</label>
+          <input
+            id="password"
+            type="password"
+            class="h-16 w-full rounded-2xl border border-[#d8e4d1] bg-[#eef5e7] px-5 text-[16px] outline-none"
+            placeholder="Enter password"
+          >
+        </div>
+
+        <p id="loginError" class="hidden text-sm font-medium text-red-500"></p>
+
+        <button
+          id="loginBtn"
+          type="submit"
+          class="h-16 w-full rounded-2xl bg-[#4caf50] text-[18px] font-semibold text-white transition hover:brightness-105"
+        >
+          Login
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/login.js" defer></script>
+</body>
+</html>
