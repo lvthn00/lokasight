@@ -2,6 +2,7 @@
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getStorage, ref as storageRef, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 // =========================
 // FIREBASE CONFIG
@@ -18,6 +19,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+const storage = getStorage(app)
 
 // =========================
 // STATIC DATA
@@ -485,6 +487,35 @@ function hideTooltip(index) {
 // =========================
 let camIndex = 0;
 
+async function loadCameraStatic() {
+  try {
+    // Sesuaikan dengan struktur GCP Anda. Jika file langsung ada di bucket (tidak di dalam folder), gunakan 'cctv_terbaru.jpg'
+    const latestRef = storageRef(storage, 'cctv_terbaru.jpg'); 
+    
+    // Tarik URL dari Storage
+    const url = await getDownloadURL(latestRef);
+    
+    // Tambahkan timestamp anti-cache agar browser mengambil gambar terbaru
+    const urlAntiCache = url + "&t=" + new Date().getTime();
+    
+    // Timpa data pada Kamera 1
+    cameraShots[0].image = urlAntiCache;
+    
+    // Format waktu saat ini untuk ditampilkan
+    const now = new Date();
+    cameraShots[0].time = now.toLocaleDateString("id-ID", { month: "short", day: "numeric", year: "numeric" }) + 
+                          " - " + 
+                          now.toLocaleTimeString("id-ID", { hour: '2-digit', minute:'2-digit' });
+
+    // Jika user sedang di slide Kamera 1, langsung refresh tampilannya
+    if (camIndex === 0) {
+      renderCam();
+    }
+  } catch (error) {
+    console.error("Gagal menarik cctv_terbaru:", error);
+  }
+}
+
 function renderCam() {
   document.getElementById("cam-title").innerText = cameraShots[camIndex].title;
   document.getElementById("cam-img").src = cameraShots[camIndex].image;
@@ -627,6 +658,8 @@ document.addEventListener("DOMContentLoaded", () => {
   renderDiseaseAlert();
   renderChart();
   listenFirebaseTemperature();
+  loadCameraStatic(); // Panggil saat web pertama kali dimuat
+  setInterval(loadCameraStatic, 60000); // Lakukan pengecekan setiap 60 detik (60000ms)
 
   setTimeout(() => {
     if (Number.isFinite(currentTemperature)) {
