@@ -29,7 +29,7 @@ const cameraShots = [
     id: 1,
     title: "Camera 1",
     time: "Mar 11, 2026 - 10:20 AM",
-    image: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=1200&q=80"
+    image: "https://via.placeholder.com/1280x720.png?text=Memuat+Kamera+CCTV..."
   },
   {
     id: 2,
