@@ -1,7 +1,13 @@
 // js/dashboard.js
-
+console.log("dashboard.js BARU aktif");
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import {
+  getDatabase,
+  ref,
+  onValue,
+  query,
+  limitToLast
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // =========================
 // FIREBASE CONFIG
@@ -18,30 +24,11 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
-// Tambahkan nama bucket GCP Anda secara eksplisit
+
 // =========================
 // STATIC DATA
 // =========================
-const cameraShots = [
-  {
-    id: 1,
-    title: "Camera 1",
-    time: "Mar 11, 2026 - 10:22 AM",
-    image: "https://storage.googleapis.com/camerahama-test/cctv_terbaru.jpg"
-  },
-  {
-    id: 2,
-    title: "Camera 2",
-    time: "Mar 11, 2026 - 9:45 AM",
-    image: "https://images.unsplash.com/photo-1512428813834-c702c7702b78?auto=format&fit=crop&w=1200&q=80"
-  },
-  {
-    id: 3,
-    title: "Camera 3",
-    time: "Mar 11, 2026 - 9:10 AM",
-    image: "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1200&q=80"
-  }
-];
+let cameraShots = [];
 
 const diseaseItems = [
   {
@@ -485,41 +472,76 @@ function hideTooltip(index) {
 // =========================
 let camIndex = 0;
 
-async function loadCameraStatic() {
-  try {
-    const baseUrl = "https://storage.googleapis.com/camerahama-test/cctv_terbaru.jpg";
+function listenCameraCaptures() {
+  const capturesRef = query(ref(db, "camera_captures"), limitToLast(20));
 
-    // Anti cache biar selalu update
-    const url = baseUrl + "?t=" + Date.now();
+  onValue(
+    capturesRef,
+    (snapshot) => {
+      const data = snapshot.val();
 
-    cameraShots[0].image = url;
+      if (!data) {
+        cameraShots = [];
+        camIndex = 0;
+        renderCam();
+        return;
+      }
 
-    const now = new Date();
-    cameraShots[0].time =
-      now.toLocaleDateString("id-ID") +
-      " - " +
-      now.toLocaleTimeString("id-ID");
+      const items = Object.entries(data).map(([key, value]) => ({
+        id: key,
+        title: value?.label ? `Camera - ${value.label}` : "Camera",
+        time: value?.time || "-",
+        image: value?.image || "",
+        uploaded_at: Number(value?.uploaded_at || 0),
+        filename: value?.filename || ""
+      }));
 
-    if (camIndex === 0) {
+      items.sort((a, b) => b.uploaded_at - a.uploaded_at);
+      cameraShots = items;
+
+      if (camIndex >= cameraShots.length) {
+        camIndex = 0;
+      }
+
       renderCam();
+    },
+    (error) => {
+      console.error("Gagal membaca camera_captures:", error);
     }
-  } catch (error) {
-    console.error("Gagal load gambar:", error);
-  }
+  );
 }
 
 function renderCam() {
-  document.getElementById("cam-title").innerText = cameraShots[camIndex].title;
-  document.getElementById("cam-img").src = cameraShots[camIndex].image;
-  document.getElementById("cam-time").innerText = cameraShots[camIndex].time;
+  const titleEl = document.getElementById("cam-title");
+  const imgEl = document.getElementById("cam-img");
+  const timeEl = document.getElementById("cam-time");
+
+  if (!titleEl || !imgEl || !timeEl) return;
+
+  if (!cameraShots.length) {
+    titleEl.innerText = "Camera";
+    timeEl.innerText = "Belum ada capture";
+    imgEl.removeAttribute("src");
+    imgEl.alt = "Belum ada gambar";
+    return;
+  }
+
+  const current = cameraShots[camIndex];
+
+  titleEl.innerText = current.title || "Camera";
+  imgEl.src = current.image || "";
+  imgEl.alt = current.filename || current.title || "Camera image";
+  timeEl.innerText = current.time || "-";
 }
 
 function nextCamera() {
+  if (!cameraShots.length) return;
   camIndex = (camIndex + 1) % cameraShots.length;
   renderCam();
 }
 
 function prevCamera() {
+  if (!cameraShots.length) return;
   camIndex = (camIndex - 1 + cameraShots.length) % cameraShots.length;
   renderCam();
 }
@@ -535,17 +557,28 @@ function openModal(type) {
     document.getElementById("modal-disease").classList.add("hidden");
 
     let html = "";
-    cameraShots.forEach((item) => {
-      html += `
-        <div class="rounded-[16px] border border-[#e2ece0] bg-[#f1f8e9] overflow-hidden">
-          <img src="${item.image}" class="h-40 w-full object-cover" alt="${item.title}">
-          <div class="p-4">
-            <div class="font-semibold text-[#2e7d32] mb-1">${item.title}</div>
-            <div class="text-[13px] text-[#66bb6a]">${item.time}</div>
-          </div>
+
+    if (!cameraShots.length) {
+      html = `
+        <div class="col-span-full rounded-[16px] border border-[#e2ece0] bg-[#f1f8e9] p-6 text-center text-[#2e7d32]">
+          Belum ada riwayat gambar kamera
         </div>
       `;
-    });
+    } else {
+      cameraShots.forEach((item) => {
+        html += `
+          <div class="rounded-[16px] border border-[#e2ece0] bg-[#f1f8e9] overflow-hidden">
+            <img src="${item.image}" class="h-40 w-full object-cover" alt="${item.title}">
+            <div class="p-4">
+              <div class="font-semibold text-[#2e7d32] mb-1">${item.title}</div>
+              <div class="text-[13px] text-[#66bb6a]">${item.time}</div>
+              <div class="mt-2 break-all text-[12px] text-[#7aa67d]">${item.filename || ""}</div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
     document.getElementById("cam-history-grid").innerHTML = html;
   } else {
     document.getElementById("modal-disease").classList.remove("hidden");
@@ -649,9 +682,9 @@ document.addEventListener("DOMContentLoaded", () => {
   renderNotifications();
   renderDiseaseAlert();
   renderChart();
+
   listenFirebaseTemperature();
-  loadCameraStatic(); // Panggil saat web pertama kali dimuat
-  setInterval(loadCameraStatic, 60000); // Lakukan pengecekan setiap 60 detik (60000ms)
+  listenCameraCaptures();
 
   setTimeout(() => {
     if (Number.isFinite(currentTemperature)) {
@@ -667,32 +700,32 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }, 6000);
 
-  document.getElementById("nextCamBtn").addEventListener("click", nextCamera);
-  document.getElementById("prevCamBtn").addEventListener("click", prevCamera);
+  document.getElementById("nextCamBtn")?.addEventListener("click", nextCamera);
+  document.getElementById("prevCamBtn")?.addEventListener("click", prevCamera);
 
-  document.getElementById("openCameraModal").addEventListener("click", () => openModal("camera"));
-  document.getElementById("openDiseaseModal").addEventListener("click", () => openModal("disease"));
+  document.getElementById("openCameraModal")?.addEventListener("click", () => openModal("camera"));
+  document.getElementById("openDiseaseModal")?.addEventListener("click", () => openModal("disease"));
 
-  document.getElementById("closeModal").addEventListener("click", closeModal);
-  document.getElementById("closeDiseaseModal").addEventListener("click", closeModal);
+  document.getElementById("closeModal")?.addEventListener("click", closeModal);
+  document.getElementById("closeDiseaseModal")?.addEventListener("click", closeModal);
 
-  document.getElementById("markHandledBtn").addEventListener("click", markDiseaseHandled);
-  document.getElementById("closeDiseaseBtn").addEventListener("click", hideDiseaseAlert);
-  document.getElementById("closeDiseaseAlertBtn").addEventListener("click", hideDiseaseAlert);
+  document.getElementById("markHandledBtn")?.addEventListener("click", markDiseaseHandled);
+  document.getElementById("closeDiseaseBtn")?.addEventListener("click", hideDiseaseAlert);
+  document.getElementById("closeDiseaseAlertBtn")?.addEventListener("click", hideDiseaseAlert);
 
-  document.getElementById("modal-overlay").addEventListener("click", (e) => {
+  document.getElementById("modal-overlay")?.addEventListener("click", (e) => {
     if (e.target.id === "modal-overlay") closeModal();
   });
 
-  document.getElementById("notifBellBtn").addEventListener("click", (e) => {
+  document.getElementById("notifBellBtn")?.addEventListener("click", (e) => {
     e.stopPropagation();
     toggleNotifPanel();
   });
 
-  document.getElementById("closeNotifPanel").addEventListener("click", closeNotifPanel);
-  document.getElementById("markAllReadBtn").addEventListener("click", markAllNotificationsRead);
+  document.getElementById("closeNotifPanel")?.addEventListener("click", closeNotifPanel);
+  document.getElementById("markAllReadBtn")?.addEventListener("click", markAllNotificationsRead);
 
-  document.getElementById("notifPanel").addEventListener("click", (e) => {
+  document.getElementById("notifPanel")?.addEventListener("click", (e) => {
     e.stopPropagation();
   });
 
